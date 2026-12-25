@@ -69,6 +69,8 @@ return view.extend({
 				E('h3', {}, '设备手工命名（IP / MAC → 设备名或机型备注）'),
 				E('p', { 'style': 'opacity:.8;margin:6px 0' },
 					'优先级高于 RouterOS 租约与 mDNS；适合静态 IP、不发 DHCP/mDNS 的设备，或给设备写机型备注。支持中文与空格。'),
+				E('p', { 'style': 'opacity:.8;margin:6px 0' },
+					'命名会自动备份到 /etc/ros_hosts.backup 并加入 sysupgrade 保留列表；系统升级后重新安装本插件即会自动恢复，无需重新命名。'),
 				E('div', { 'style': 'display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0' }, [
 					E('label', {}, '筛选: '),
 					E('input', { 'id': 'ros-filter', 'type': 'text', 'class': 'cbi-input-text', 'placeholder': '输入 IP、MAC 或当前名称', 'style': 'width:220px' }),
@@ -133,12 +135,15 @@ return view.extend({
 			const box = nodes.querySelector('#ros-status');
 			if (!box || !st) return;
 			const umdns = st.umdns || {};
+			const persist = st.persist || {};
 			const items = [
 				'上次同步: ' + (st.last || '从未'),
 				'写入名称: ' + (st.count || 0) + ' 条',
 				'发现设备: ' + (st.device_count || 0) + ' 台',
 				'手工命名: ' + (st.named_count || 0) + ' 条',
-				'umdns: ' + ((umdns.enabled && umdns.running) ? '运行中（' + (umdns.network || 'lan') + '）' : '异常')
+				'umdns: ' + ((umdns.enabled && umdns.running) ? '运行中（' + (umdns.network || 'lan') + '）' : '异常'),
+				'升级保护: ' + ((persist.keep_d || persist.sysupgrade_conf) ?
+					'已启用（备份 ' + (persist.backup_count || 0) + ' 条）' : '未启用')
 			];
 			box.textContent = items.join('　|　');
 		}

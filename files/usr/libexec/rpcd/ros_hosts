@@ -46,6 +46,15 @@ add_state() {
 	done < "$STATE"
 }
 
+add_persist_status() {
+	local n=0
+	[ -f /etc/ros_hosts.backup ] && n=$(grep -c . /etc/ros_hosts.backup 2>/dev/null)
+	case "$n" in ''|*[!0-9]*) n=0 ;; esac
+	json_add_int backup_count "$n"
+	json_add_boolean sysupgrade_conf "$(grep -qxF '/etc/ros_hosts.backup' /etc/sysupgrade.conf 2>/dev/null && echo 1 || echo 0)"
+	json_add_boolean keep_d "$([ -f /lib/upgrade/keep.d/luci-app-ros-hosts ] && echo 1 || echo 0)"
+}
+
 add_umdns_status() {
 	local network=""
 	network=$(uci -q get 'umdns.@umdns[-1].network')
@@ -88,6 +97,9 @@ call_method() {
 			json_add_int named_count "$( "$SETNAME" --list 2>/dev/null | grep -c . )"
 			json_add_object umdns
 			add_umdns_status
+			json_close_object
+			json_add_object persist
+			add_persist_status
 			json_close_object
 			json_dump
 			;;

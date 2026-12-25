@@ -386,6 +386,11 @@ do_sync() (
 		return 0
 	fi
 
+	# Reconcile manual names with the sysupgrade-proof backup before reading
+	# them: a wiped config is restored here even without reinstalling the ipk.
+	[ -x /usr/bin/ros_hosts_persist.sh ] && \
+		/usr/bin/ros_hosts_persist.sh --check >/dev/null 2>&1
+
 	extra=$(uci -q get "$CONFIG.general.extra_hosts")
 	raw=$(fetch_leases)
 	use_mdns=$(uci -q get "$CONFIG.general.use_mdns")

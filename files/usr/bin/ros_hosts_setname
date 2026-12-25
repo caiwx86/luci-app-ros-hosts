@@ -43,7 +43,14 @@ normalize_lines() (
 commit_lines() (
 	local value="$1"
 	uci -q set "$CONFIG.general.extra_hosts=$value"
+	# Sentinel tells ros_hosts_persist.sh that this config is intact even when
+	# extra_hosts disappears (BusyBox uci removes options set to empty).
+	uci -q set "$CONFIG.general.extra_hosts_seen=1"
 	uci commit "$CONFIG"
+	# Mirror to the sysupgrade-proof backup immediately, without waiting for
+	# the next sync tick; also clears the mirror when all names were deleted.
+	[ -x /usr/bin/ros_hosts_persist.sh ] && \
+		/usr/bin/ros_hosts_persist.sh --check >/dev/null 2>&1
 )
 
 case "$1" in
